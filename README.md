@@ -156,6 +156,12 @@ Para rodar a suíte novamente com os contêineres ativos:
 docker compose -f .infra/compose.yaml exec -T php php artisan test
 ```
 
+Para derrubar o ambiente e preservar os dados do MySQL e as conexões salvas no Workbench, rode na raiz do projeto:
+
+```bash
+bash down.sh
+```
+
 ### MySQL Workbench no navegador
 
 Abra `https://localhost:3001` no computador que roda o Docker. O Workbench usa a imagem `linux/amd64` do LinuxServer.io e serve a interface HTTPS com um certificado autoassinado. Para mudar a porta, ajuste `WORKBENCH_PORT` em `.infra/.env`.
