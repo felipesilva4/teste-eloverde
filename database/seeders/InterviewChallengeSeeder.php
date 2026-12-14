@@ -14,40 +14,34 @@ class InterviewChallengeSeeder extends Seeder
 {
     public function run(): void
     {
-        $environmentalLicense = DocumentType::query()->create([
-            'id' => 1,
+        $environmentalLicense = DocumentType::query()->firstOrCreate(['id' => 1], [
             'name' => 'Environmental License',
             'is_required' => true,
         ]);
 
-        $operationPermit = DocumentType::query()->create([
-            'id' => 2,
+        $operationPermit = DocumentType::query()->firstOrCreate(['id' => 2], [
             'name' => 'Operation Permit',
             'is_required' => true,
         ]);
 
-        DocumentType::query()->create([
-            'id' => 3,
+        DocumentType::query()->firstOrCreate(['id' => 3], [
             'name' => 'Internal Checklist',
             'is_required' => false,
         ]);
 
-        $plastic = Waste::query()->create([
-            'id' => 1,
+        $plastic = Waste::query()->firstOrCreate(['id' => 1], [
             'name' => 'Plastic',
             'code' => 'W-PLASTIC',
             'unit' => 'kg',
         ]);
 
-        $paper = Waste::query()->create([
-            'id' => 2,
+        $paper = Waste::query()->firstOrCreate(['id' => 2], [
             'name' => 'Paper',
             'code' => 'W-PAPER',
             'unit' => 'kg',
         ]);
 
-        $glass = Waste::query()->create([
-            'id' => 3,
+        $glass = Waste::query()->firstOrCreate(['id' => 3], [
             'name' => 'Glass',
             'code' => 'W-GLASS',
             'unit' => 'kg',
@@ -113,8 +107,7 @@ class InterviewChallengeSeeder extends Seeder
 
     private function createWasteGenerationPoint(int $id, string $name, string $internalCode): WasteGenerationPoint
     {
-        return WasteGenerationPoint::query()->create([
-            'id' => $id,
+        return WasteGenerationPoint::query()->firstOrCreate(['id' => $id], [
             'name' => $name,
             'internal_code' => $internalCode,
             'active' => true,
@@ -129,8 +122,7 @@ class InterviewChallengeSeeder extends Seeder
         bool $isUrgent,
         array $items
     ): void {
-        $collectTask = CollectTask::query()->create([
-            'id' => $id,
+        $collectTask = CollectTask::query()->firstOrCreate(['id' => $id], [
             'waste_generation_point_id' => $wasteGenerationPointId,
             'scheduled_to' => $scheduledTo,
             'state' => $state,
@@ -138,9 +130,10 @@ class InterviewChallengeSeeder extends Seeder
         ]);
 
         foreach ($items as [$wasteId, $expectedQuantity]) {
-            CollectTaskItem::query()->create([
+            CollectTaskItem::query()->firstOrCreate([
                 'collect_task_id' => $collectTask->id,
                 'waste_id' => $wasteId,
+            ], [
                 'expected_quantity' => $expectedQuantity,
             ]);
         }
@@ -148,39 +141,40 @@ class InterviewChallengeSeeder extends Seeder
 
     private function createValidDocumentSet(int $wasteGenerationPointId, int $firstDocumentTypeId, int $secondDocumentTypeId): void
     {
-        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_VALID, '2026-12-31');
-        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID, '2026-12-31');
+        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_VALID);
+        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID);
     }
 
     private function createExpiredDocumentSet(int $wasteGenerationPointId, int $firstDocumentTypeId, int $secondDocumentTypeId): void
     {
-        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_VALID, '2024-12-31');
-        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID, '2026-12-31');
+        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_VALID, today()->subYear()->toDateString());
+        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID);
     }
 
     private function createSingleRequiredDocument(int $wasteGenerationPointId, int $documentTypeId): void
     {
-        $this->createDocument($wasteGenerationPointId, $documentTypeId, Document::STATUS_VALID, '2026-12-31');
+        $this->createDocument($wasteGenerationPointId, $documentTypeId, Document::STATUS_VALID);
     }
 
     private function createInvalidDocumentSet(int $wasteGenerationPointId, int $firstDocumentTypeId, int $secondDocumentTypeId): void
     {
-        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_INVALID, '2026-12-31');
-        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID, '2026-12-31');
+        $this->createDocument($wasteGenerationPointId, $firstDocumentTypeId, Document::STATUS_INVALID);
+        $this->createDocument($wasteGenerationPointId, $secondDocumentTypeId, Document::STATUS_VALID);
     }
 
     private function createDocument(
         int $wasteGenerationPointId,
         int $documentTypeId,
         string $status,
-        string $expiresAt
+        ?string $expiresAt = null
     ): void {
-        Document::query()->create([
+        Document::query()->firstOrCreate([
             'document_type_id' => $documentTypeId,
             'documentable_type' => WasteGenerationPoint::class,
             'documentable_id' => $wasteGenerationPointId,
+        ], [
             'status' => $status,
-            'expires_at' => $expiresAt,
+            'expires_at' => $expiresAt ?? today()->addYear()->toDateString(),
         ]);
     }
 }

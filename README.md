@@ -93,11 +93,13 @@ Uma mesma coleta pode apresentar mais de um problema ao mesmo tempo. Nesses caso
 {
   "data": [
     {
-      "collect_task_id": 1,
-      "can_execute": true,
-      "priority": "normal",
-      "blockers": [],
-      "suggested_action": "execute",
+      "collect_task_id": 9,
+      "can_execute": false,
+      "priority": "high",
+      "blockers": [
+        "invalid_required_documents"
+      ],
+      "suggested_action": "review_documents",
       "related_collect_task_id": null
     },
     {
@@ -111,20 +113,55 @@ Uma mesma coleta pode apresentar mais de um problema ao mesmo tempo. Nesses caso
       "related_collect_task_id": null
     },
     {
-      "collect_task_id": 9,
-      "can_execute": false,
-      "priority": "high",
-      "blockers": [
-        "invalid_required_documents"
-      ],
-      "suggested_action": "review_documents",
+      "collect_task_id": 1,
+      "can_execute": true,
+      "priority": "normal",
+      "blockers": [],
+      "suggested_action": "execute",
       "related_collect_task_id": null
     }
   ]
 }
 ```
 
-## Como rodar o projeto
+## Como rodar com Docker
+
+Com Docker e o plugin Docker Compose instalados, rode na raiz do projeto:
+
+```bash
+bash up.sh
+```
+
+O script sobe Nginx, PHP-FPM 8.3 e MySQL 8.4 na rede `laravel`. Na inicialização, o contêiner PHP cria o `.env` do Laravel e a chave quando necessário, instala as dependências do `composer.lock` (incluindo PHPUnit e Pest), verifica os requisitos de plataforma, aplica as migrations, roda o seed e executa a suíte. A aplicação usa MySQL e os testes usam um SQLite isolado em memória. O banco MySQL fica em um volume persistente e o seed pode ser executado novamente.
+
+A API fica disponível em `http://localhost:8088`. Para configurar outra porta, copie `.infra/.env.example` para `.infra/.env` e ajuste `APP_PORT`.
+
+```bash
+curl --fail-with-body http://localhost:8088/api/collect-tasks/pre-execution-check \
+  -H 'Accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -d '{"collect_task_ids":[1,2,8,9]}'
+```
+
+- `.infra/Dockerfile` define a imagem PHP-FPM com Composer e o driver MySQL.
+- `.infra/compose.yaml` define os serviços, a rede, o volume e as verificações de saúde.
+- `.infra/.env.example` contém opções do Compose. O `.env` na raiz configura o Laravel.
+- `.infra/entrypoint.sh` prepara o Laravel e inicia o PHP-FPM.
+- `.infra/nginx.conf` encaminha as requisições do Nginx ao PHP-FPM.
+
+Para rodar a suíte novamente com os contêineres ativos:
+
+```bash
+docker compose -f .infra/compose.yaml exec -T php php artisan test
+```
+
+### Decisões da implementação
+
+- A validade é avaliada no dia da checagem. Um documento com vencimento nesse dia continua válido. Quando houver renovação, basta um documento vigente e com status válido por tipo obrigatório.
+- Duplicidade compara os IDs dos tipos de resíduos. A referência é a outra coleta com `scheduled_to` mais antigo e, em caso de empate, com menor ID.
+- Bloqueios de categorias diferentes levam a `manual_review`, inclusive quando um deles é duplicidade. O ID da outra coleta continua no resultado.
+
+## Como rodar diretamente com PHP e SQLite
 ### Pré-requisitos
 Antes de começar, certifique-se de ter instalado:
 

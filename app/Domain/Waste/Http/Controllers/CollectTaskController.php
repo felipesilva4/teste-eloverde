@@ -11,9 +11,11 @@ use Illuminate\Support\Collection;
 
 class CollectTaskController extends Controller
 {
+    public function __construct(private readonly PreExecutionCheckAction $preExecutionCheckAction) {}
+
     public function preExecutionCheck(PreExecutionCheckRequest $request): AnonymousResourceCollection
     {
-        $result = PreExecutionCheckAction::execute(
+        $result = $this->preExecutionCheckAction->execute(
             Collection::make($request->validated('collect_task_ids'))
         );
 

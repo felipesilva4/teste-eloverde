@@ -50,3 +50,24 @@ test('it prioritizes urgent blocked collect tasks before urgent eligible ones an
     expect($response->json('data.1.collect_task_id'))->toBe(6);
     expect($response->json('data.2.collect_task_id'))->toBe(1);
 });
+
+test('it reports a duplicate outside the requested ids', function (): void {
+    $this->postJson('/api/collect-tasks/pre-execution-check', ['collect_task_ids' => [8]])
+        ->assertOk()
+        ->assertExactJson(['data' => [[
+            'collect_task_id' => 8,
+            'can_execute' => false,
+            'priority' => 'normal',
+            'blockers' => ['duplicate_collect_for_same_day'],
+            'suggested_action' => 'review_or_merge',
+            'related_collect_task_id' => 7,
+        ]]]);
+});
+
+test('it orders equally urgent blocked tasks by their scheduled time', function (): void {
+    $response = $this->postJson('/api/collect-tasks/pre-execution-check', [
+        'collect_task_ids' => [8, 5, 2, 7, 1, 9, 6],
+    ])->assertOk();
+
+    expect(array_column($response->json('data'), 'collect_task_id'))->toBe([9, 6, 2, 5, 7, 8, 1]);
+});
