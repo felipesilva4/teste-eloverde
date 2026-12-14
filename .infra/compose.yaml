@@ -64,8 +64,35 @@ services:
       retries: 10
     networks: [laravel]
 
+  workbench:
+    build: ./workbench
+    platform: linux/amd64
+    environment:
+      PUID: ${LARAVEL_UID:-1000}
+      PGID: ${LARAVEL_GID:-1000}
+    cap_add:
+      - IPC_LOCK
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:${WORKBENCH_PORT:-3001}:3001"
+    volumes:
+      - workbench-config:/config
+    tmpfs:
+      - /config/.XDG:mode=0700,uid=${LARAVEL_UID:-1000},gid=${LARAVEL_GID:-1000}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f '^/usr/bin/mysql-workbench-bin' >/dev/null && curl -kfs -o /dev/null https://127.0.0.1:3001/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [laravel]
+
 volumes:
   mysql-data:
+  workbench-config:
 
 networks:
   laravel:

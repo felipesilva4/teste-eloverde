@@ -12,3 +12,4 @@ if ! docker compose up --build --detach --wait; then
 fi
 
 printf 'Laravel disponível em %s\n' "$(docker compose port web 80 | sed 's|^|http://|')"
+printf 'MySQL Workbench disponível em https://%s\n' "$(docker compose port workbench 3001)"

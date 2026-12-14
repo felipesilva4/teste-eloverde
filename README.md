@@ -132,7 +132,7 @@ Com Docker e o plugin Docker Compose instalados, rode na raiz do projeto:
 bash up.sh
 ```
 
-O script sobe Nginx, PHP-FPM 8.3 e MySQL 8.4 na rede `laravel`. Na inicialização, o contêiner PHP cria o `.env` do Laravel e a chave quando necessário, instala as dependências do `composer.lock` (incluindo PHPUnit e Pest), verifica os requisitos de plataforma, aplica as migrations, roda o seed e executa a suíte. A aplicação usa MySQL e os testes usam um SQLite isolado em memória. O banco MySQL fica em um volume persistente e o seed pode ser executado novamente.
+O script sobe Nginx, PHP-FPM 8.3, MySQL 8.4 e MySQL Workbench na rede `laravel`. Na inicialização, o contêiner PHP cria o `.env` do Laravel e a chave quando necessário, instala as dependências do `composer.lock` (incluindo PHPUnit e Pest), verifica os requisitos de plataforma, aplica as migrations, roda o seed e executa a suíte. A aplicação usa MySQL e os testes usam um SQLite isolado em memória. O banco MySQL fica em um volume persistente e o seed pode ser executado novamente.
 
 A API fica disponível em `http://localhost:8088`. Para configurar outra porta, copie `.infra/.env.example` para `.infra/.env` e ajuste `APP_PORT`.
 
@@ -144,6 +144,7 @@ curl --fail-with-body http://localhost:8088/api/collect-tasks/pre-execution-chec
 ```
 
 - `.infra/Dockerfile` define a imagem PHP-FPM com Composer e o driver MySQL.
+- `.infra/workbench/Dockerfile` prepara a imagem do MySQL Workbench.
 - `.infra/compose.yaml` define os serviços, a rede, o volume e as verificações de saúde.
 - `.infra/.env.example` contém opções do Compose. O `.env` na raiz configura o Laravel.
 - `.infra/entrypoint.sh` prepara o Laravel e inicia o PHP-FPM.
@@ -154,6 +155,12 @@ Para rodar a suíte novamente com os contêineres ativos:
 ```bash
 docker compose -f .infra/compose.yaml exec -T php php artisan test
 ```
+
+### MySQL Workbench no navegador
+
+Abra `https://localhost:3001` no computador que roda o Docker. O Workbench usa a imagem `linux/amd64` do LinuxServer.io e serve a interface HTTPS com um certificado autoassinado. Para mudar a porta, ajuste `WORKBENCH_PORT` em `.infra/.env`.
+
+No Workbench, clique no **+** ao lado de **MySQL Connections** e escolha **Standard (TCP/IP)**. Use o host `db`, a porta `3306` e os valores de `MYSQL_USER`, `MYSQL_PASSWORD` e `MYSQL_DATABASE` do Compose. Os valores padrão são `eloverde`, `eloverde_local` e `eloverde`, respectivamente. As conexões salvas ficam no volume `workbench-config`.
 
 ### Decisões da implementação
 
